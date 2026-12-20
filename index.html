@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090f1e">
+<meta name="description" content="PingzX mobile network monitor">
+<link rel="manifest" href="manifest.webmanifest">
+<title>PingzX — Network Monitor</title>
+<style>
+:root{color-scheme:dark;--bg:#090f1e;--panel:#121d31;--panel2:#17253c;--line:#263753;--text:#eef4ff;--muted:#9aacc7;--cyan:#4de1d2;--blue:#6c9cff;--red:#ff7585;--green:#60dda0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#152744 0,#090f1e 55%);font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;color:var(--text);min-height:100vh}
+.wrap{max-width:900px;margin:auto;padding:26px 18px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px}
+.brand{font-size:30px;font-weight:850;letter-spacing:-1.5px}.brand span{color:var(--cyan)}.tag{color:var(--muted);font-size:11px;letter-spacing:2px}
+.pill{border:1px solid var(--line);border-radius:99px;padding:8px 12px;color:var(--muted);font-size:12px}
+.hero,.card{background:linear-gradient(145deg,rgba(23,37,60,.96),rgba(16,27,46,.96));border:1px solid var(--line);border-radius:22px;box-shadow:0 16px 50px #0003}
+.hero{padding:26px;text-align:center}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:2px;font-weight:700}
+.big{font-size:clamp(54px,13vw,82px);font-weight:800;letter-spacing:-5px;margin:8px 0 0;line-height:1.1}.unit{font-size:18px;color:var(--muted);letter-spacing:0}
+.sub{color:var(--muted);font-size:13px;margin-top:8px}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+button,select{font:inherit;border-radius:13px;border:1px solid var(--line);padding:12px 17px;background:var(--panel2);color:var(--text)}
+button.primary{background:linear-gradient(100deg,#21bcae,#397fdd);border:0;color:#06121d;font-weight:800;min-width:180px}
+button:disabled{opacity:.45}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-top:15px}
+.card{padding:18px}.label{font-size:11px;color:var(--muted);letter-spacing:1.4px;font-weight:700}.value{font-size:27px;font-weight:750;margin-top:8px}.hint{font-size:11px;color:var(--muted);margin-top:5px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.controls{margin-top:15px}.controls label{display:block;color:var(--muted);font-size:13px;margin-bottom:8px}
+select{width:100%;max-width:220px}.bar{height:8px;border-radius:99px;background:#253650;overflow:hidden;margin-top:12px}.bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--blue));transition:width .25s}
+.history{margin-top:15px}.history-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:220px;overflow:auto}
+.item{display:flex;justify-content:space-between;padding:10px 12px;background:#0c1728;border:1px solid #20304a;border-radius:10px;font-size:13px}
+.note{margin-top:18px;color:var(--muted);font-size:12px;line-height:1.6}.status{color:var(--cyan)}footer{text-align:center;color:#70839f;font-size:11px;margin-top:25px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}.wrap{padding:20px 13px 36px}.hero{padding:22px 14px}.card{padding:15px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <header class="top">
+  <div><div class="brand">Pingz<span>X</span></div><div class="tag">MOBILE NETWORK MONITOR</div></div>
+  <div class="pill" id="net">Checking connection…</div>
+ </header>
+ <section class="hero">
+  <div class="eyebrow" id="state">READY TO TEST</div>
+  <div class="big"><span id="ping">—</span><span class="unit"> ms</span></div>
+  <div class="sub" id="target">Browser-based response-time estimate</div>
+  <div class="actions">
+   <button class="primary" id="toggle">START MONITORING</button>
+   <button id="once">TEST ONCE</button>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+ </section>
+ <div class="grid">
+  <div class="card"><div class="label">JITTER</div><div class="value" id="jitter">—</div><div class="hint">Difference between successful tests</div></div>
+  <div class="card"><div class="label">FAILED TESTS</div><div class="value" id="loss">0%</div><div class="hint">Rolling last 20 attempts</div></div>
+  <div class="card"><div class="label">AVERAGE</div><div class="value" id="avg">—</div><div class="hint">Successful tests this session</div></div>
+  <div class="card"><div class="label">BEST</div><div class="value" id="best">—</div><div class="hint">Lowest measured response time</div></div>
+  <div class="card"><div class="label">TESTS</div><div class="value" id="count">0</div><div class="hint">Attempts this session</div></div>
+  <div class="card"><div class="label">CONNECTION</div><div class="value" id="connection">—</div><div class="hint">Browser network estimate</div></div>
+ </div>
+ <section class="card controls">
+  <div class="row">
+   <div><div class="label">MONITOR SETTINGS</div><div class="hint">Choose how often to run a test</div></div>
+   <select id="interval"><option value="5">Every 5 seconds</option><option value="10" selected>Every 10 seconds</option><option value="15">Every 15 seconds</option><option value="30">Every 30 seconds</option><option value="60">Every 60 seconds</option></select>
+  </div>
+  <div class="row" style="margin-top:16px">
+   <div><div style="font-weight:650">Keep screen awake</div><div class="hint">Uses Screen Wake Lock when supported</div></div>
+   <button id="wake">Enable</button>
+  </div>
+ </section>
+ <section class="card history">
+  <div class="row"><div><div class="label">RECENT RESULTS</div><div class="hint">Latest 20 checks</div></div><button id="clear">Clear history</button></div>
+  <div class="history-list" id="history"><div class="hint">No tests yet.</div></div>
+ </section>
+ <p class="note"><b>Important:</b> PingzX Web estimates browser request response time using small image requests to public endpoints. This is not ICMP ping and may differ from your game's ping. It cannot improve Mobitel signal, change carrier routing, remove tower congestion, or bypass package limits. Browsers may pause timers when the app is backgrounded or the screen is locked; use the native Android app for persistent background monitoring. Results require an internet connection.</p>
+ <footer>PingzX Web · Runs locally in your browser · No account required</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const endpoints=[
+ "https://www.google.com/favicon.ico",
+ "https://www.cloudflare.com/favicon.ico",
+ "https://www.wikipedia.org/static/favicon/wikipedia.ico"
+];
+let running=false,timer=null,wakeLock=null,values=[],results=[],lastGood=null;
+function updateConnection(){
+ const online=navigator.onLine;
+ $("net").textContent=online?"ONLINE":"OFFLINE";
+ $("net").style.color=online?"var(--green)":"var(--red)";
+ const c=navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+ $("connection").textContent=c?(c.effectiveType||c.type||"Online").toUpperCase():(online?"ONLINE":"OFFLINE");
+}
+function stats(){
+ const n=results.length,failed=results.filter(x=>x.ms===null).length,ok=values;
+ $("count").textContent=n;
+ $("loss").textContent=n?Math.round(failed/n*100)+"%":"0%";
+ $("avg").textContent=ok.length?Math.round(ok.reduce((a,b)=>a+b,0)/ok.length)+" ms":"—";
+ $("best").textContent=ok.length?Math.min(...ok)+" ms":"—";
+}
+function addHistory(ms,url){
+ const time=new Date().toLocaleTimeString();
+ results.unshift({ms,time});results=results.slice(0,20);
+ const list=$("history");list.innerHTML="";
+ results.forEach(r=>{
+  const div=document.createElement("div");div.className="item";
+  const left=document.createElement("span");left.textContent=r.time;
+  const right=document.createElement("b");right.textContent=r.ms===null?"Failed":r.ms+" ms";right.style.color=r.ms===null?"var(--red)":"var(--cyan)";
+  div.append(left,right);list.append(div);
+ });
+ stats();
+}
+function probe(url){
+ return new Promise(resolve=>{
+  const img=new Image(),start=performance.now(),timeout=setTimeout(()=>{img.src="";resolve(null)},6500);
+  img.onload=img.onerror=()=>{clearTimeout(timeout);resolve(Math.round(performance.now()-start))};
+  img.src=url+(url.includes("?")?"&":"?")+"pingzx="+Date.now()+"_"+Math.random().toString(36).slice(2);
+ });
+}
+async function test(){
+ if(!navigator.onLine){$("state").textContent="NO INTERNET CONNECTION";$("ping").textContent="—";addHistory(null);return}
+ $("state").textContent="TESTING RESPONSE TIME…";$("progress").style.width="35%";
+ const url=endpoints[results.length%endpoints.length];
+ const ms=await probe(url);
+ $("progress").style.width="100%";
+ if(ms!==null){
+  $("ping").textContent=ms; $("state").textContent="CONNECTION TEST SUCCESSFUL";
+  if(lastGood!==null){$("jitter").textContent=Math.abs(ms-lastGood)+" ms"}lastGood=ms;values.push(ms);values=values.slice(-100);
+ }else{$("ping").textContent="—";$("state").textContent="TEST FAILED"}
+ addHistory(ms,url);
+ setTimeout(()=>$("progress").style.width="0%",400);
+}
+function start(){
+ if(running)return;running=true;$("toggle").textContent="STOP MONITORING";$("state").textContent="STARTING…";
+ test();timer=setInterval(test,Number($("interval").value)*1000);
+}
+function stop(){running=false;clearInterval(timer);timer=null;$("toggle").textContent="START MONITORING";$("state").textContent="MONITORING STOPPED"}
+$("toggle").onclick=()=>running?stop():start();
+$("once").onclick=()=>{if(!running)test()};
+$("interval").onchange=()=>{if(running){clearInterval(timer);timer=setInterval(test,Number($("interval").value)*1000)}};
+$("clear").onclick=()=>{results=[];values=[];lastGood=null;$("history").innerHTML='<div class="hint">No tests yet.</div>';$("ping").textContent="—";$("jitter").textContent="—";stats()};
+$("wake").onclick=async()=>{
+ try{
+  if(!("wakeLock" in navigator)){alert("Screen Wake Lock is not supported in this browser.");return}
+  if(wakeLock){await wakeLock.release();wakeLock=null;$("wake").textContent="Enable"}
+  else{wakeLock=await navigator.wakeLock.request("screen");$("wake").textContent="Enabled";wakeLock.addEventListener("release",()=>{$("wake").textContent="Enable";wakeLock=null})}
+ }catch(e){alert("Could not enable screen wake lock: "+e.message)}
+};
+window.addEventListener("online",updateConnection);window.addEventListener("offline",updateConnection);
+document.addEventListener("visibilitychange",async()=>{if(document.visibilityState==="visible"&&running&&"wakeLock"in navigator&&!wakeLock){try{wakeLock=await navigator.wakeLock.request("screen")}catch(e){}}});
+if("serviceWorker"in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+updateConnection();
+</script>
+</body>
+</html>
